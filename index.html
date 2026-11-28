@@ -27,8 +27,9 @@ th{background:var(--panel2);font-size:11.5px;text-transform:uppercase;letter-spa
 td.range{font-weight:700;white-space:nowrap;background:var(--panel2)}
 .item{padding:6px 8px;border-radius:6px;background:#12151b;border:1px solid #232833;margin-bottom:6px}
 .item:last-child{margin-bottom:0}
-.item .top{display:flex;gap:8px;align-items:baseline}
+.item .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .lvl{display:inline-block;min-width:24px;text-align:center;background:#2a2f3a;border-radius:4px;font-size:11.5px;padding:1px 4px;color:var(--muted)}
+.yield{display:inline-block;background:#233246;border:1px solid #33507a;border-radius:4px;font-size:11.5px;padding:1px 6px;color:var(--accent);white-space:nowrap}
 .name{font-weight:600}
 .q-COMMON{color:#fff}.q-UNCOMMON{color:#1eff00}.q-RARE{color:#0070dd}.q-EPIC{color:#a335ee}
 .prices{display:flex;gap:14px;margin-top:3px;font-size:12.5px;flex-wrap:wrap}
@@ -52,7 +53,7 @@ footer a{color:var(--accent)}
   </div>
 </header>
 <main>
-  <div class="legend">All prices are <b>per unit</b>, copper converted to gold/silver/copper. <b>min</b> = lowest current buyout · <b>market</b> = 14-day market value · <b>qty</b> = total units listed right now. Server data refreshes about hourly; this page re-fetches automatically every 5 min.</div>
+  <div class="legend">Rows are the <b>required level of the item you disenchant</b>. Each cell shows the material, its <b>yield</b> (e.g. <b>2–5x</b> = amount per disenchant), live per-unit prices (<b>min</b> = lowest buyout, <b>market</b> = 14-day market value, <b>qty</b> = listed now), and the <b>value</b> of the disenchant = yield × market value, shown as min–max with the average in brackets. Server data refreshes about hourly; this page re-fetches automatically every 5 min.</div>
   <table id="groupedView">
     <thead><tr><th>Required level</th><th>Dust</th><th>Essence</th><th>Shard / Crystal</th></tr></thead>
     <tbody id="groupedBody"></tbody>
@@ -62,7 +63,7 @@ footer a{color:var(--accent)}
     <tbody id="flatBody"></tbody>
   </table>
 </main>
-<footer>Data source: <a href="https://forever-ah.com/api/">Forever AH API</a> (forever-ah.com), which reads Blizzard's Battle.net API. Unofficial fan-made page; not affiliated with Blizzard.</footer>
+<footer>Data source: <a href="https://forever-ah.com/api/">Forever AH API</a> (forever-ah.com), which reads Blizzard's Battle.net API. Yields per disenchant level range from the classic reference sheet. Unofficial fan-made page; not affiliated with Blizzard.</footer>
 <script>
 'use strict';
 
@@ -104,6 +105,20 @@ const RANGES = [[1, 10]];
 for (let lo = 11; lo <= 56; lo += 5) RANGES.push([lo, lo + 4]);
 const TYPES = ['Dust', 'Essence', 'Shard/Crystal'];
 
+const YIELDS = {
+  '1-10':  { Dust: { id: 10940, n: 1, m: 2 }, Essence: { id: 10938, n: 1, m: 2 }, Shard: [] },
+  '11-15': { Dust: { id: 10940, n: 2, m: 3 }, Essence: { id: 10939, n: 1, m: 2 }, Shard: [{ id: 10978, n: null, m: null }] },
+  '16-20': { Dust: { id: 10940, n: 4, m: 6 }, Essence: { id: 10998, n: 1, m: 2 }, Shard: [{ id: 10978, n: null, m: null }] },
+  '21-25': { Dust: { id: 11083, n: 1, m: 2 }, Essence: { id: 11082, n: 1, m: 2 }, Shard: [{ id: 11084, n: null, m: null }] },
+  '26-30': { Dust: { id: 11083, n: 2, m: 5 }, Essence: { id: 11134, n: 1, m: 2 }, Shard: [{ id: 11138, n: null, m: null }] },
+  '31-35': { Dust: { id: 11137, n: 1, m: 2 }, Essence: { id: 11135, n: 1, m: 2 }, Shard: [{ id: 11139, n: null, m: null }] },
+  '36-40': { Dust: { id: 11137, n: 2, m: 5 }, Essence: { id: 11174, n: 1, m: 2 }, Shard: [{ id: 11177, n: null, m: null }] },
+  '41-45': { Dust: { id: 11176, n: 1, m: 2 }, Essence: { id: 11175, n: 1, m: 2 }, Shard: [{ id: 11178, n: null, m: null }] },
+  '46-50': { Dust: { id: 11176, n: 2, m: 5 }, Essence: { id: 16202, n: 1, m: 2 }, Shard: [{ id: 14343, n: null, m: null }] },
+  '51-55': { Dust: { id: 16204, n: 1, m: 2 }, Essence: { id: 16203, n: 1, m: 2 }, Shard: [{ id: 14344, n: null, m: null }, { id: 20725, n: null, m: null }] },
+  '56-60': { Dust: { id: 16204, n: 2, m: 5 }, Essence: { id: 16203, n: 1, m: 3 }, Shard: [{ id: 14344, n: null, m: null }, { id: 20725, n: null, m: null }] }
+};
+
 let houseKey = null;
 let houseInfo = null;
 let rows = new Map();
@@ -116,7 +131,7 @@ function fmtCopper(c) {
   c = Math.round(c);
   const g = Math.floor(c / 10000), s = Math.floor((c % 10000) / 100), r = c % 100;
   const parts = [];
-  if (g) parts.push('<span class="g">' + g + 'g</span>');
+   if (g) parts.push('<span class="g">' + g + 'g</span>');
   if (s) parts.push('<span class="s">' + s + 's</span>');
   if (r || parts.length === 0) parts.push('<span class="c">' + r + 'c</span>');
   return parts.join(' ');
@@ -166,13 +181,26 @@ function itemView(id) {
   };
 }
 
-function itemCell(v) {
+function valueHtml(v, n, m) {
+  const unit = (v.market !== null && v.market !== undefined) ? v.market : v.min;
+  if (unit === null || unit === undefined) return '';
+  if (n) {
+    const lo = n * unit, hi = m * unit, avg = Math.round((n + m) / 2 * unit);
+    return '<span><span class="lab">value</span>' + fmtCopper(lo) + '–' + fmtCopper(hi) +
+      ' <span class="muted">(avg ' + fmtCopper(avg) + ')</span></span>';
+  }
+  return '<span><span class="lab">value</span>' + fmtCopper(unit) + '</span>';
+}
+
+function itemCell(v, n, m) {
+  const y = n ? '<span class="yield">' + n + '–' + m + 'x</span>' : '';
   return '<div class="item">' +
-    '<div class="top"><span class="lvl">' + v.lvl + '</span><span class="name q-' + v.quality + '">' + v.name + '</span></div>' +
+    '<div class="top"><span class="lvl">' + v.lvl + '</span><span class="name q-' + v.quality + '">' + v.name + '</span>' + y + '</div>' +
     '<div class="prices">' +
       '<span><span class="lab">min</span>' + fmtCopper(v.min) + '</span>' +
       '<span><span class="lab">market</span>' + fmtCopper(v.market) + '</span>' +
       '<span><span class="lab">qty</span><span class="muted">' + fmtInt(v.qty) + '</span></span>' +
+      valueHtml(v, n, m) +
     '</div></div>';
 }
 
@@ -180,16 +208,18 @@ function renderGrouped() {
   const body = $('groupedBody');
   body.innerHTML = '';
   for (const [lo, hi] of RANGES) {
+    const key = lo + '-' + hi;
+    const y = YIELDS[key];
     const tr = document.createElement('tr');
     const tdRange = document.createElement('td');
     tdRange.className = 'range';
-    tdRange.textContent = lo + '–' + hi;
+    tdRange.textContent = key;
     tr.appendChild(tdRange);
     for (const type of TYPES) {
       const td = document.createElement('td');
-      const inRange = ITEMS.filter(i => i.type === type && i.lvl >= lo && i.lvl <= hi)
-        .sort((a, b) => a.lvl - b.lvl || a.name.localeCompare(b.name));
-      td.innerHTML = inRange.length ? inRange.map(i => itemCell(itemView(i.id))).join('') : '<span class="muted">—</span>';
+      const cell = y[type === 'Shard/Crystal' ? 'Shard' : type];
+      const entries = Array.isArray(cell) ? cell : (cell ? [cell] : []);
+      td.innerHTML = entries.length ? entries.map(e => itemCell(itemView(e.id), e.n, e.m)).join('') : '<span class="muted">—</span>';
       tr.appendChild(td);
     }
     body.appendChild(tr);
