@@ -5,25 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>WoW: Forever — Enchanting materials — EU PvP Horde</title>
 <style>
-:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212b;--border:#2a2f3a;--text:#d7dbe2;--muted:#8b93a1;--gold:#ffd100;--silver:#e8e8e8;--accent:#4da3ff;--err:#ff7b72}
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212b;--border:#2a2f3a;--text:#d7dbe2;--muted:#8b93a1;--gold:#ffd100;--silver:#e8e8e8;--accent:#4da3ff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
-header{padding:16px 20px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
-h1{font-size:18px;margin:0}
-h1 .sub{color:var(--muted);font-weight:400;font-size:13px}
-.controls{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-button{background:#232833;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+header{padding:14px 20px 10px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;text-align:center}
+h1{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+.controls{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+button{background:#232833;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 14px;cursor:pointer;font-size:13px}
 button:hover{border-color:var(--accent)}
 button.active{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
-#status{color:var(--muted);font-size:12.5px}
-#status b{color:var(--text);font-weight:600}
-#status .err{color:var(--err)}
-main{padding:16px 20px 8px;max-width:1250px;margin:0 auto}
-.legend{color:var(--muted);font-size:12px;margin:4px 2px 12px}
-.legend b{color:var(--text)}
-table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:24px}
+main{padding:16px 20px 32px;max-width:1250px;margin:0 auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden}
 th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
 th{background:var(--panel2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+th.est,td.est{text-align:right}
 td.range{font-weight:700;white-space:nowrap;background:var(--panel2)}
 .item{padding:6px 8px;border-radius:6px;background:#12151b;border:1px solid #232833;margin-bottom:6px}
 .item:last-child{margin-bottom:0}
@@ -32,34 +27,31 @@ td.range{font-weight:700;white-space:nowrap;background:var(--panel2)}
 .badge{display:inline-block;background:#233246;border:1px solid #33507a;border-radius:4px;font-size:11.5px;padding:1px 6px;color:var(--accent);white-space:nowrap}
 .name{font-weight:600}
 .q-COMMON{color:#fff}.q-UNCOMMON{color:#1eff00}.q-RARE{color:#0070dd}.q-EPIC{color:#a335ee}
-.prices{display:flex;gap:14px;margin-top:3px;font-size:12.5px;flex-wrap:wrap}
-.lab{color:var(--muted);margin-right:4px}
+.market{font-size:12.5px;color:var(--muted)}
+.market b{color:var(--text)}
 .g{color:var(--gold)}.s{color:var(--silver)}
 .muted{color:var(--muted)}
-nfooter{color:var(--muted);font-size:11.5px;padding:0 20px 24px;max-width:1250px;margin:0 auto}
-footer a{color:var(--accent)}
+.est-avg{font-weight:700;font-size:15px}
+.est-range{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
 <header>
-  <h1>WoW: Forever — Enchanting materials <span class="sub">live prices · EU · PvP ruleset · Horde</span></h1>
+  <h1>WoW: Forever — Enchanting materials · EU PvP · Horde</h1>
   <div class="controls">
     <button class="tab active" data-tab="green-armor">Green armor</button>
     <button class="tab" data-tab="green-weapon">Green weapon</button>
     <button class="tab" data-tab="blue-armor">Blue armor</button>
     <button class="tab" data-tab="blue-weapon">Blue weapon</button>
-    <button id="refreshBtn">Refresh now</button>
-    <span id="status">Loading…</span>
+    <button id="refreshBtn" title="Refresh prices">⟳</button>
   </div>
 </header>
 <main>
-  <div class="legend">Rows are the <b>required level of the item you disenchant</b>. Each cell shows the material, its <b>yield</b> (e.g. <b>2–5x</b>), the <b>chance</b> of that outcome for the selected rarity/type, the live <b>market value</b> per unit (silver, rounded up), and the disenchant <b>value</b> = yield × market as min–max with the average. Blue items give shards only (~100%; Nexus Crystal 0.5% at 56–60) and don't depend on armor/weapon. Prices refresh about hourly server-side; this page re-fetches every 5 min.</div>
   <table id="groupedView">
-    <thead><tr><th>Required level</th><th>Dust</th><th>Essence</th><th>Shard / Crystal</th></tr></thead>
+    <thead><tr><th>Req. level</th><th>Dust</th><th>Essence</th><th>Shard / Crystal</th><th class="est">Est. value</th></tr></thead>
     <tbody id="groupedBody"></tbody>
   </table>
 </main>
-<footer>Prices: <a href="https://forever-ah.com/api/">Forever AH API</a> (Blizzard Battle.net data). Yields &amp; chances: <a href="https://wowpedia.fandom.com/wiki/Disenchanting_tables">Wowpedia — Disenchanting tables</a> and <a href="https://wowpedia.fandom.com/wiki/Disenchanting">Disenchanting</a> (green armor: dust ~75–80%, essence ~15–20%; green weapons: essence ~75%, dust ~15–22%; shards from greens are the remainder, always 1x; rares give shards ~100%). Unofficial fan-made page; not affiliated with Blizzard.</footer>
 <script>
 'use strict';
 
@@ -143,7 +135,6 @@ const TABS = {
 
 let currentTab = 'green-armor';
 let houseKey = null;
-let houseInfo = null;
 let rows = new Map();
 let timer = null;
 
@@ -164,9 +155,9 @@ async function api(path) {
   const r = await fetch(API_BASE + path);
   if (r.status === 429) {
     const wait = (parseInt(r.headers.get('Retry-After'), 10) || 60) * 1000;
-    throw Object.assign(new Error('rate limited (429)'), { retryAfter: wait });
+    throw Object.assign(new Error('rate limited'), { retryAfter: wait });
   }
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + path);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
 
@@ -175,34 +166,25 @@ async function resolveHouse() {
   const factionHouses = houses.filter(h =>
     h.region === REGION && h.name.toLowerCase().includes(HOUSE_FACTION.toLowerCase()));
   const pick = factionHouses.find(h => h.house_id === HOUSE_ID) || factionHouses[0];
-  if (!pick) throw new Error('no ' + HOUSE_FACTION + ' house found for region ' + REGION);
+  if (!pick) throw new Error('house not found');
   return pick;
+}
+
+function marketOf(id) {
+  const row = rows.get(id);
+  return row && row.stats ? row.stats.market_value : null;
 }
 
 function itemView(id) {
   const base = ITEMS.find(i => i.id === id);
   const row = rows.get(id);
   const item = row ? row.item : { name: base.name, quality: 'COMMON', item_level: base.lvl };
-  const stats = row && row.stats ? row.stats : null;
   return {
-    id,
-    type: base.type,
     name: item.name,
     quality: item.quality,
     lvl: item.item_level || base.lvl,
-    market: stats ? stats.market_value : null
+    market: marketOf(id)
   };
-}
-
-function valueHtml(v, n, m) {
-  const unit = v.market;
-  if (unit === null || unit === undefined) return '';
-  if (n) {
-    const lo = n * unit, hi = m * unit, avg = (n + m) / 2 * unit;
-    return '<span><span class="lab">value</span>' + fmtSilverUp(lo) + '–' + fmtSilverUp(hi) +
-      ' <span class="muted">(avg ' + fmtSilverUp(avg) + ')</span></span>';
-  }
-  return '<span><span class="lab">value</span>' + fmtSilverUp(unit) + '</span>';
 }
 
 function itemCell(v, n, m, p) {
@@ -210,10 +192,39 @@ function itemCell(v, n, m, p) {
   const pc = (p !== null && p !== undefined && p !== 0) ? '<span class="badge">' + p + '%</span>' : '';
   return '<div class="item">' +
     '<div class="top"><span class="lvl">' + v.lvl + '</span><span class="name q-' + v.quality + '">' + v.name + '</span>' + y + pc + '</div>' +
-    '<div class="prices">' +
-      '<span><span class="lab">market</span>' + fmtSilverUp(v.market) + '</span>' +
-      valueHtml(v, n, m) +
-    '</div></div>';
+    '<div class="market">market <b>' + fmtSilverUp(v.market) + '</b></div>' +
+    '</div>';
+}
+
+function rowOutcomes(key) {
+  const tab = TABS[currentTab];
+  if (tab.kind === 'blue') {
+    return (BLUE[key] || []).map(e => ({ id: e.id, n: 1, m: 1, p: e.p }));
+  }
+  const y = GREEN.yields[key];
+  const p = GREEN.probs[tab.slot][key];
+  const out = [];
+  if (y.Dust) out.push(Object.assign({ p: p[0] }, y.Dust));
+  if (y.Essence) out.push(Object.assign({ p: p[1] }, y.Essence));
+  for (const e of y.Shard) out.push(Object.assign({ p: e.rare ? 0.5 : p[2] }, e));
+  return out.map(e => ({ id: e.id, n: e.n || 1, m: e.m || 1, p: e.p }));
+}
+
+function estCell(key) {
+  const outs = rowOutcomes(key).map(o => {
+    const u = marketOf(o.id);
+    return u === null ? null : Object.assign({ u }, o);
+  }).filter(Boolean);
+  if (!outs.length) return '<span class="muted">—</span>';
+  let ev = 0, lo = Infinity, hi = 0;
+  for (const o of outs) {
+    const avg = (o.n + o.m) / 2 * o.u;
+    ev += (o.p / 100) * avg;
+    lo = Math.min(lo, o.n * o.u);
+    hi = Math.max(hi, o.m * o.u);
+  }
+  return '<div class="est-avg">' + fmtSilverUp(ev) + '</div>' +
+    '<div class="est-range">' + fmtSilverUp(lo) + ' – ' + fmtSilverUp(hi) + '</div>';
 }
 
 function renderGrouped() {
@@ -234,23 +245,23 @@ function renderGrouped() {
       cells = [
         { entries: y.Dust ? [Object.assign({ p: p[0] }, y.Dust)] : [] },
         { entries: y.Essence ? [Object.assign({ p: p[1] }, y.Essence)] : [] },
-        { entries: y.Shard.map((e, i) => Object.assign({ p: e.rare ? 0.5 : p[2] }, e)) }
+        { entries: y.Shard.map(e => Object.assign({ p: e.rare ? 0.5 : p[2] }, e)) }
       ];
     } else {
-      cells = [
-        { entries: [] },
-        { entries: [] },
-        { entries: BLUE[key] || [] }
-      ];
+      cells = [ { entries: [] }, { entries: [] }, { entries: BLUE[key] || [] } ];
     }
     for (const type of TYPES) {
       const td = document.createElement('td');
       const cell = cells[TYPES.indexOf(type)];
       td.innerHTML = cell.entries.length
         ? cell.entries.map(e => itemCell(itemView(e.id), e.n || null, e.m || null, e.p)).join('')
-        : '<span class="muted\">—</span>';
+        : '<span class="muted">—</span>';
       tr.appendChild(td);
     }
+    const tdEst = document.createElement('td');
+    tdEst.className = 'est';
+    tdEst.innerHTML = estCell(key);
+    tr.appendChild(tdEst);
     body.appendChild(tr);
   }
 }
@@ -259,37 +270,16 @@ function render() {
   renderGrouped();
 }
 
-function setStatus(html) {
-  $('status').innerHTML = html;
-}
-
-function statusLine(extra) {
-  const snap = houseInfo && houseInfo.last_snapshot
-    ? new Date(houseInfo.last_snapshot).toUTCString().replace('GMT', 'UTC') : '—';
-  const fetched = new Date().toUTCString().replace('GMT', 'UTC');
-  setStatus('House: <b>' + (houseInfo ? houseInfo.name + ' (' + houseInfo.region + ' #' + houseInfo.house_id + ')' : '…') +
-    '</b> · snapshot <b>' + snap + '</b> · fetched <b>' + fetched + '</b>' + (extra ? ' · <span class="err">' + extra + '</span>' : ''));
-}
-
 async function refresh() {
   try {
-    if (!houseKey) {
-      const h = await resolveHouse();
-      houseKey = h.house_key;
-      houseInfo = h;
-    }
+    if (!houseKey) houseKey = (await resolveHouse()).house_key;
     const ids = ITEMS.map(i => i.id).join(',');
     const m = await api('/v1/houses/' + houseKey + '/market?ids=' + ids + '&limit=500');
-    houseInfo = m.house || houseInfo;
     rows = new Map(m.rows.map(r => [r.item.item_id, r]));
     render();
-    statusLine();
     schedule(REFRESH_MS);
   } catch (e) {
-    const wait = e.retryAfter || 60000;
-    render();
-    statusLine(e.message + ' — retrying in ' + Math.round(wait / 1000) + 's');
-    schedule(wait);
+    schedule(e.retryAfter || 60000);
   }
 }
 
