@@ -210,21 +210,32 @@ function rowOutcomes(key) {
   return out.map(e => ({ id: e.id, n: e.n || 1, m: e.m || 1, p: e.p }));
 }
 
+function itemName(id) {
+  const b = ITEMS.find(i => i.id === id);
+  return b ? b.name : '';
+}
+
 function estCell(key) {
   const outs = rowOutcomes(key).map(o => {
     const u = marketOf(o.id);
     return u === null ? null : Object.assign({ u }, o);
   }).filter(Boolean);
   if (!outs.length) return '<span class="muted">—</span>';
-  let ev = 0, lo = Infinity, hi = 0;
-  for (const o of outs) {
-    const avg = (o.n + o.m) / 2 * o.u;
-    ev += (o.p / 100) * avg;
+  let ev = 0;
+  for (const o of outs) ev += (o.p / 100) * ((o.n + o.m) / 2 * o.u);
+  const likely = outs.filter(o => o.p >= 5);
+  const pool = likely.length ? likely : outs;
+  let lo = Infinity, hi = 0;
+  for (const o of pool) {
     lo = Math.min(lo, o.n * o.u);
     hi = Math.max(hi, o.m * o.u);
   }
-  return '<div class="est-avg">' + fmtSilverUp(ev) + '</div>' +
+  let html = '<div class="est-avg">EV ' + fmtSilverUp(ev) + '</div>' +
     '<div class="est-range">' + fmtSilverUp(lo) + ' – ' + fmtSilverUp(hi) + '</div>';
+  for (const o of outs.filter(o => o.p < 5)) {
+    html += '<div class="est-range">+' + o.p + '% ' + itemName(o.id) + ' → ' + fmtSilverUp(o.m * o.u) + '</div>';
+  }
+  return html;
 }
 
 function renderGrouped() {
