@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>WoW: Forever — Dust / Essence / Shard prices — EU PvP Horde</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212b;--border:#2a2f3a;--text:#d7dbe2;--muted:#8b93a1;--gold:#ffd100;--silver:#e8e8e8;--copper:#c8824a;--accent:#4da3ff;--err:#ff7b72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{padding:16px 20px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0}
+h1 .sub{color:var(--muted);font-weight:400;font-size:13px}
+.controls{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+button{background:#232833;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+button:hover{border-color:var(--accent)}
+button.active{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
+#status{color:var(--muted);font-size:12.5px}
+#status b{color:var(--text);font-weight:600}
+#status .err{color:var(--err)}
+main{padding:16px 20px 8px;max-width:1250px;margin:0 auto}
+.legend{color:var(--muted);font-size:12px;margin:4px 2px 12px}
+.legend b{color:var(--text)}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:24px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.range{font-weight:700;white-space:nowrap;background:var(--panel2)}
+.item{padding:6px 8px;border-radius:6px;background:#12151b;border:1px solid #232833;margin-bottom:6px}
+.item:last-child{margin-bottom:0}
+.item .top{display:flex;gap:8px;align-items:baseline}
+.lvl{display:inline-block;min-width:24px;text-align:center;background:#2a2f3a;border-radius:4px;font-size:11.5px;padding:1px 4px;color:var(--muted)}
+.name{font-weight:600}
+.q-COMMON{color:#fff}.q-UNCOMMON{color:#1eff00}.q-RARE{color:#0070dd}.q-EPIC{color:#a335ee}
+.prices{display:flex;gap:14px;margin-top:3px;font-size:12.5px;flex-wrap:wrap}
+.lab{color:var(--muted);margin-right:4px}
+.g{color:var(--gold)}.s{color:var(--silver)}.c{color:var(--copper)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--muted)}
+.hidden{display:none}
+footer{color:var(--muted);font-size:11.5px;padding:0 20px 24px;max-width:1250px;margin:0 auto}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>WoW: Forever — Enchanting materials <span class="sub">live auction-house prices · EU · PvP ruleset · Horde</span></h1>
+  <div class="controls">
+    <button id="viewGrouped" class="active">Grouped by level (like the sheet)</button>
+    <button id="viewFlat">Flat list, sorted by item lvl</button>
+    <button id="refreshBtn">Refresh now</button>
+    <span id="status">Loading…</span>
+  </div>
+</header>
+<main>
+  <div class="legend">All prices are <b>per unit</b>, copper converted to gold/silver/copper. <b>min</b> = lowest current buyout · <b>market</b> = 14-day market value · <b>qty</b> = total units listed right now. Server data refreshes about hourly; this page re-fetches automatically every 5 min.</div>
+  <table id="groupedView">
+    <thead><tr><th>Required level</th><th>Dust</th><th>Essence</th><th>Shard / Crystal</th></tr></thead>
+    <tbody id="groupedBody"></tbody>
+  </table>
+  <table id="flatView" class="hidden">
+    <thead><tr><th>Lvl</th><th>Type</th><th>Item</th><th style="text-align:right">Lowest buyout</th><th style="text-align:right">Market value</th><th style="text-align:right">Qty listed</th><th style="text-align:right">Listings</th><th style="text-align:right">Sold/day</th></tr></thead>
+    <tbody id="flatBody"></tbody>
+  </table>
+</main>
+<footer>Data source: <a href="https://forever-ah.com/api/">Forever AH API</a> (forever-ah.com), which reads Blizzard's Battle.net API. Unofficial fan-made page; not affiliated with Blizzard.</footer>
+<script>
+'use strict';
+
+const API_BASE = 'https://forever-ah.com';
+const REGION = 'eu';
+const HOUSE_ID = 113;
+const HOUSE_FACTION = 'Horde';
+const REFRESH_MS = 5 * 60 * 1000;
+
+const ITEMS = [
+  { id: 10940, name: 'Strange Dust',            type: 'Dust',          lvl: 10 },
+  { id: 10938, name: 'Lesser Magic Essence',    type: 'Essence',       lvl: 10 },
+  { id: 10939, name: 'Greater Magic Essence',   type: 'Essence',       lvl: 15 },
+  { id: 10998, name: 'Lesser Astral Essence',   type: 'Essence',       lvl: 20 },
+  { id: 10978, name: 'Small Glimmering Shard',  type: 'Shard/Crystal', lvl: 20 },
+  { id: 11083, name: 'Soul Dust',               type: 'Dust',          lvl: 25 },
+  { id: 11082, name: 'Greater Astral Essence',  type: 'Essence',       lvl: 25 },
+  { id: 11084, name: 'Large Glimmering Shard',  type: 'Shard/Crystal', lvl: 25 },
+  { id: 11134, name: 'Lesser Mystic Essence',   type: 'Essence',       lvl: 30 },
+  { id: 11138, name: 'Small Glowing Shard',     type: 'Shard/Crystal', lvl: 30 },
+  { id: 11137, name: 'Vision Dust',             type: 'Dust',          lvl: 35 },
+  { id: 11135, name: 'Greater Mystic Essence',  type: 'Essence',       lvl: 35 },
+  { id: 11139, name: 'Large Glowing Shard',     type: 'Shard/Crystal', lvl: 35 },
+  { id: 11174, name: 'Lesser Nether Essence',   type: 'Essence',       lvl: 40 },
+  { id: 11177, name: 'Small Radiant Shard',     type: 'Shard/Crystal', lvl: 40 },
+  { id: 11176, name: 'Dream Dust',              type: 'Dust',          lvl: 45 },
+  { id: 11175, name: 'Greater Nether Essence',  type: 'Essence',       lvl: 45 },
+  { id: 11178, name: 'Large Radiant Shard',     type: 'Shard/Crystal', lvl: 45 },
+  { id: 16202, name: 'Lesser Eternal Essence',  type: 'Essence',       lvl: 50 },
+  { id: 14343, name: 'Small Brilliant Shard',   type: 'Shard/Crystal', lvl: 50 },
+  { id: 16204, name: 'Illusion Dust',           type: 'Dust',          lvl: 55 },
+  { id: 16203, name: 'Greater Eternal Essence', type: 'Essence',       lvl: 55 },
+  { id: 14344, name: 'Large Brilliant Shard',   type: 'Shard/Crystal', lvl: 55 },
+  { id: 12363, name: 'Arcane Crystal',          type: 'Shard/Crystal', lvl: 60 },
+  { id: 20725, name: 'Nexus Crystal',           type: 'Shard/Crystal', lvl: 60 }
+];
+
+const RANGES = [[1, 10]];
+for (let lo = 11; lo <= 56; lo += 5) RANGES.push([lo, lo + 4]);
+const TYPES = ['Dust', 'Essence', 'Shard/Crystal'];
+
+let houseKey = null;
+let houseInfo = null;
+let rows = new Map();
+let timer = null;
+
+const $ = (id) => document.getElementById(id);
+
+function fmtCopper(c) {
+  if (c === null || c === undefined) return '<span class="muted">—</span>';
+  c = Math.round(c);
+  const g = Math.floor(c / 10000), s = Math.floor((c % 10000) / 100), r = c % 100;
+  const parts = [];
+  if (g) parts.push('<span class="g">' + g + 'g</span>');
+  if (s) parts.push('<span class="s">' + s + 's</span>');
+  if (r || parts.length === 0) parts.push('<span class="c">' + r + 'c</span>');
+  return parts.join(' ');
+}
+
+function fmtInt(n) {
+  if (n === null || n === undefined) return '<span class="muted">—</span>';
+  return Math.round(n).toLocaleString('en-US');
+}
+
+async function api(path) {
+  const r = await fetch(API_BASE + path);
+  if (r.status === 429) {
+    const wait = (parseInt(r.headers.get('Retry-After'), 10) || 60) * 1000;
+    throw Object.assign(new Error('rate limited (429)'), { retryAfter: wait });
+  }
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + path);
+  return r.json();
+}
+
+async function resolveHouse() {
+  const houses = await api('/v1/houses');
+  const factionHouses = houses.filter(h =>
+    h.region === REGION && h.name.toLowerCase().includes(HOUSE_FACTION.toLowerCase()));
+  const pick = factionHouses.find(h => h.house_id === HOUSE_ID) || factionHouses[0];
+  if (!pick) throw new Error('no ' + HOUSE_FACTION + ' house found for region ' + REGION);
+  return pick;
+}
+
+function itemView(id) {
+  const base = ITEMS.find(i => i.id === id);
+  const row = rows.get(id);
+  const item = row ? row.item : { name: base.name, quality: 'COMMON', item_level: base.lvl };
+  const cur = row && row.current ? row.current : null;
+  const stats = row && row.stats ? row.stats : null;
+  return {
+    id,
+    type: base.type,
+    name: item.name,
+    quality: item.quality,
+    lvl: item.item_level || base.lvl,
+    min: cur ? cur.min_unit : null,
+    market: stats ? stats.market_value : null,
+    qty: cur ? cur.quantity : 0,
+    listings: cur ? cur.listings : 0,
+    sold: stats ? stats.sold_per_day : null
+  };
+}
+
+function itemCell(v) {
+  return '<div class="item">' +
+    '<div class="top"><span class="lvl">' + v.lvl + '</span><span class="name q-' + v.quality + '">' + v.name + '</span></div>' +
+    '<div class="prices">' +
+      '<span><span class="lab">min</span>' + fmtCopper(v.min) + '</span>' +
+      '<span><span class="lab">market</span>' + fmtCopper(v.market) + '</span>' +
+      '<span><span class="lab">qty</span><span class="muted">' + fmtInt(v.qty) + '</span></span>' +
+    '</div></div>';
+}
+
+function renderGrouped() {
+  const body = $('groupedBody');
+  body.innerHTML = '';
+  for (const [lo, hi] of RANGES) {
+    const tr = document.createElement('tr');
+    const tdRange = document.createElement('td');
+    tdRange.className = 'range';
+    tdRange.textContent = lo + '–' + hi;
+    tr.appendChild(tdRange);
+    for (const type of TYPES) {
+      const td = document.createElement('td');
+      const inRange = ITEMS.filter(i => i.type === type && i.lvl >= lo && i.lvl <= hi)
+        .sort((a, b) => a.lvl - b.lvl || a.name.localeCompare(b.name));
+      td.innerHTML = inRange.length ? inRange.map(i => itemCell(itemView(i.id))).join('') : '<span class="muted">—</span>';
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+}
+
+function renderFlat() {
+  const body = $('flatBody');
+  body.innerHTML = '';
+  const all = ITEMS.map(i => itemView(i.id)).sort((a, b) => a.lvl - b.lvl || a.name.localeCompare(b.name));
+  for (const v of all) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td class="num">' + v.lvl + '</td>' +
+      '<td class="muted">' + v.type + '</td>' +
+      '<td class="name q-' + v.quality + '">' + v.name + '</td>' +
+      '<td class="num">' + fmtCopper(v.min) + '</td>' +
+      '<td class="num">' + fmtCopper(v.market) + '</td>' +
+      '<td class="num">' + fmtInt(v.qty) + '</td>' +
+      '<td class="num">' + fmtInt(v.listings) + '</td>' +
+      '<td class="num">' + fmtInt(v.sold) + '</td>';
+    body.appendChild(tr);
+  }
+}
+
+function render() {
+  renderGrouped();
+  renderFlat();
+}
+
+function setStatus(html) {
+  $('status').innerHTML = html;
+}
+
+function statusLine(extra) {
+  const snap = houseInfo && houseInfo.last_snapshot
+    ? new Date(houseInfo.last_snapshot).toUTCString().replace('GMT', 'UTC') : '—';
+  const fetched = new Date().toUTCString().replace('GMT', 'UTC');
+  setStatus('House: <b>' + (houseInfo ? houseInfo.name + ' (' + houseInfo.region + ' #' + houseInfo.house_id + ')' : '…') +
+    '</b> · snapshot <b>' + snap + '</b> · fetched <b>' + fetched + '</b>' + (extra ? ' · <span class="err">' + extra + '</span>' : ''));
+}
+
+async function refresh() {
+  try {
+    if (!houseKey) {
+      const h = await resolveHouse();
+      houseKey = h.house_key;
+      houseInfo = h;
+    }
+    const ids = ITEMS.map(i => i.id).join(',');
+    const m = await api('/v1/houses/' + houseKey + '/market?ids=' + ids + '&limit=500');
+    houseInfo = m.house || houseInfo;
+    rows = new Map(m.rows.map(r => [r.item.item_id, r]));
+    render();
+    statusLine();
+    schedule(REFRESH_MS);
+  } catch (e) {
+    const wait = e.retryAfter || 60000;
+    render();
+    statusLine(e.message + ' — retrying in ' + Math.round(wait / 1000) + 's');
+    schedule(wait);
+  }
+}
+
+function schedule(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(refresh, ms);
+}
+
+$('refreshBtn').addEventListener('click', () => { clearTimeout(timer); refresh(); });
+$('viewGrouped').addEventListener('click', () => {
+  $('viewGrouped').classList.add('active'); $('viewFlat').classList.remove('active');
+  $('groupedView').classList.remove('hidden'); $('flatView').classList.add('hidden');
+});
+$('viewFlat').addEventListener('click', () => {
+  $('viewFlat').classList.add('active'); $('viewGrouped').classList.remove('active');
+  $('flatView').classList.remove('hidden'); $('groupedView').classList.add('hidden');
+});
+
+render();
+refresh();
+</script>
+</body>
+</html>
